@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <iosfwd>
 
 #include "attributes/Capacity.h"
 #include "attributes/Durability.h"
@@ -61,7 +62,10 @@ public:
     void moveToIndex(Station& station, std::size_t newIndex);
 
     void print() const;
-
+    
+    friend std::ostream& operator<<(
+    std::ostream& out,
+    const Module& module);
 private:
     static int nextId_;
 

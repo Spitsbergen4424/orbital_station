@@ -4,6 +4,8 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+#include <iosfwd>
+
 #include "observer/IObserver.h"
 #include "station/Station.h"
 #include "environment/Environment.h"
@@ -53,7 +55,10 @@ public:
     void printStatistics() const;
     void setLogger(std::shared_ptr<LoggingProxy> logger);
     void log(const std::string& source, const std::string& message) const;
-
+    
+    friend std::ostream& operator<<(
+    std::ostream& out,
+    const Module& сommandCenter);
 private:
     void bindObservers();
     void unbindObservers() noexcept;

@@ -7,6 +7,8 @@
 #include "command_center/CommandCenter.h"
 #include "factories/ModuleFactory.h"
 
+class LoggingProxy;
+
 class StationMediator {
 public:
     StationMediator(
@@ -14,7 +16,7 @@ public:
         std::shared_ptr<ModuleFactory> standardFactory,
         std::shared_ptr<ModuleFactory> advancedFactory
     );
-
+    
     void activateModule(int index);
     void deactivateModule(int index);
     void moveModule(int from, int to);
@@ -30,6 +32,7 @@ public:
 
     void getStatus(int index = -1) const;
 
+    void setLogger(std::shared_ptr<LoggingProxy> logger);
 private:
     Module* getModule(int index);
 
@@ -37,6 +40,13 @@ private:
 
     std::shared_ptr<ModuleFactory> standardFactory_;
     std::shared_ptr<ModuleFactory> advancedFactory_;
+    
+    std::shared_ptr<LoggingProxy> logger_;
 
     std::vector<double> energyDistribution_;
+
+    void log(
+    const std::string& source,
+    const std::string& message
+    ) const;
 };

@@ -9,7 +9,8 @@ StationFacade::~StationFacade() = default;
 StationFacade::StationFacade(
     std::shared_ptr<StationMediator> mediator
 )
-    : mediator_(mediator) {
+    : mediator_(mediator),
+    logger_(LoggingProxy::getGlobal()) {
 
     createHandlers();
 }
@@ -18,11 +19,6 @@ void StationFacade::executeCommand(
     std::unique_ptr<Command> command
 ) {
     if (command) {
-        LoggingProxy::globalLog(
-            "COMMAND",
-            "Выполнение пользовательской команды"
-        );
-
         command->execute();
     }
 }
@@ -89,6 +85,12 @@ void StationFacade::getStatus(int index) {
 }
 
 void StationFacade::processInput(const std::string& input) {
+    if (logger_) {
+        logger_->log(
+            LogEvent("INFO", "USER", input)
+        );
+    }
+
     if (!handler_->handle(input)) {
         std::cout << "Неизвестная команда. Введите help.\n";
     }

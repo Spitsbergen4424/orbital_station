@@ -8,6 +8,7 @@
 #include <stdexcept>
 #include <utility>
 #include <random>
+#include <ostream>
 
 CommandCenter::CommandCenter(double energy,double oxygen,int safetyLevel,std::size_t maxModules)
  : energy_(std::max(0.0,energy)), oxygen_(std::max(0.0,oxygen)), radiationLevel_(0), safetyLevel_(std::clamp(safetyLevel,0,100)), maxModules_(maxModules), modules_(maxModules) {
@@ -35,9 +36,16 @@ bool CommandCenter::addModule(std::unique_ptr<Module> module,int cost) {
     if(!module || modules_.size()>=maxModules_ || energy_<cost || cost<0) return false;
     auto info=typeRegistry_.getOrCreate(module->getType(),module->getDurability().getMaxValue(),module->getEnergyConsumption().getValue(),module->getEfficiency(),cost);
     module->setTypeInfo(std::move(info));
+
+    std::string moduleType = module->getType();
     module->subscribe(this);
+
+    int index = static_cast<int>(modules_.size());
+
     if(!modules_.addModule(std::move(module))) return false;
-    energy_-=cost; log("CENTER","Добавлен модуль; списана стоимость " + std::to_string(cost)); return true;
+    energy_-=cost; 
+    log("STATION","Добавлен модуль" + moduleType + ";  по индексу: " + std::to_string(index)); 
+    return true;
 }
 bool CommandCenter::createModule(const ModuleFactory& factory, ModuleCategory category, const std::string& name, int cost) {
     std::unique_ptr<Module> module;
@@ -53,7 +61,7 @@ Module* CommandCenter::findModule(int id) noexcept { return modules_.findById(id
 void CommandCenter::setEnvironment(std::shared_ptr<Environment> env) {
     if(!env) throw std::invalid_argument("CommandCenter: environment is null");
     currentEnvironment_=std::make_shared<EnvironmentProxy>(std::move(env));
-    log("CENTER",std::string("Установлено окружение: ")+currentEnvironment_->getName());
+    log("STATION",std::string("Установлено окружение: ")+currentEnvironment_->getName());
 }
 void CommandCenter::applyCurrentEnvironment(){ if(!currentEnvironment_) {log("CENTER","Окружение не задано");return;} std::vector<int> ids; for(const auto& m:modules_) ids.push_back(m.getId()); for(int id:ids) if(auto* m=findModule(id)) currentEnvironment_->applyEffect(*m); flushPendingRemovals(); }
 void CommandCenter::tick(){
@@ -66,16 +74,71 @@ void CommandCenter::tick(){
     }
     flushPendingRemovals();
 }
-void CommandCenter::onModuleEvent(const ModuleEvent& e){
-    switch(e.type){
-        case ModuleEventType::Activated: log("MODULE","Модуль #"+std::to_string(e.moduleId)+" активирован"); break;
-        case ModuleEventType::Deactivated: log("MODULE","Модуль #"+std::to_string(e.moduleId)+" отключён"); break;
-        case ModuleEventType::Damaged: safetyLevel_=std::max(0,safetyLevel_-std::max(1,e.damage/10)); log("MODULE","Модуль #"+std::to_string(e.moduleId)+" повреждён на "+std::to_string(e.damage)+"; безопасность снижена"); break;
-        case ModuleEventType::Destroyed: pendingRemoval_.insert(e.moduleId); log("MODULE","Модуль #"+std::to_string(e.moduleId)+" разрушен; запланировано удаление"); break;
-        case ModuleEventType::EnergyConsumed: log("MODULE","Модуль #"+std::to_string(e.moduleId)+" потребил "+std::to_string(e.damage)+" ед. энергии"); break;
-        case ModuleEventType::Modified: log("MODULE","Характеристики модуля #"+std::to_string(e.moduleId)+" изменены"); break;
+
+void CommandCenter::onModuleEvent(
+    const ModuleEvent& e
+) {
+    switch (e.type) {
+
+        case ModuleEventType::Activated:
+            log(
+                "MODULE",
+                "Модуль #" + std::to_string(e.moduleId) +
+                " активирован"
+            );
+            break;
+
+        case ModuleEventType::Deactivated:
+            log(
+                "MODULE",
+                "Модуль #" + std::to_string(e.moduleId) +
+                " отключён"
+            );
+            break;
+
+        case ModuleEventType::Damaged:
+            safetyLevel_ = std::max(
+                0,
+                safetyLevel_ - std::max(1, e.damage / 10)
+            );
+
+            LoggingProxy::globalLog(
+                "MODULE:" + std::to_string(e.moduleId),
+                "Модуль повреждён на " +
+                std::to_string(e.damage),
+                "WARNING"
+            );
+            break;
+
+        case ModuleEventType::Destroyed:
+            pendingRemoval_.insert(e.moduleId);
+
+            LoggingProxy::globalLog(
+                "MODULE:" + std::to_string(e.moduleId),
+                "Критическое повреждение модуля",
+                "ALERT"
+            );
+            break;
+
+        case ModuleEventType::EnergyConsumed:
+            log(
+                "MODULE",
+                "Модуль #" + std::to_string(e.moduleId) +
+                " потребил " + std::to_string(e.damage) +
+                " ед. энергии"
+            );
+            break;
+
+        case ModuleEventType::Modified:
+            log(
+                "MODULE",
+                "Характеристики модуля #" +
+                std::to_string(e.moduleId) + " изменены"
+            );
+            break;
     }
 }
+
 void CommandCenter::flushPendingRemovals(){ for(int id:pendingRemoval_) modules_.removeById(id); pendingRemoval_.clear(); }
 void CommandCenter::addResources(const ResourcePackage& r){ energy_=std::max(0.0,energy_+r.energy); oxygen_=std::max(0.0,oxygen_+r.oxygen); setSafetyLevel(safetyLevel_+r.safetyLevel); log("CENTER","Получены ресурсы: энергия +"+std::to_string(r.energy)+", кислород +"+std::to_string(r.oxygen)); }
 void CommandCenter::addEnergy(double amount){ energy_=std::max(0.0,energy_+amount); }
@@ -86,4 +149,22 @@ void CommandCenter::setSafetyLevel(int v) noexcept { safetyLevel_=std::clamp(v,0
 void CommandCenter::teleportModule(Module& module){ int from=modules_.indexOf(module.getId()); if(from<0||modules_.size()<2)return; const auto to=(static_cast<std::size_t>(from)+1)%modules_.size(); modules_.moveModule(static_cast<std::size_t>(from),to); log("OBJECT","Модуль "+module.getName()+" телепортирован в другую секцию станции"); }
 void CommandCenter::printStatistics() const { std::cout<<"\n[СТАТИСТИКА КОМАНДНОГО ЦЕНТРА]\nЭнергия: "<<energy_<<"\nКислород: "<<oxygen_<<"\nРадиация: "<<radiationLevel_<<"\nБезопасность: "<<safetyLevel_<<"/100\nМодули: "<<modules_.size()<<"/"<<maxModules_<<"\nОкружение: "<<(currentEnvironment_?currentEnvironment_->getName():"не задано")<<"\nFlyweight-типов: "<<typeRegistry_.size()<<"\n"; }
 void CommandCenter::setLogger(std::shared_ptr<LoggingProxy> logger){ logger_=std::move(logger); if(logger_) LoggingProxy::setGlobal(logger_); }
-void CommandCenter::log(const std::string& src,const std::string& msg) const { const std::string line="["+src+"] "+msg; if(logger_) logger_->write(line); else LoggingProxy::globalLog(src,msg); }
+void CommandCenter::log(
+    const std::string& src,
+    const std::string& msg
+) const {
+    LoggingProxy::globalLog(src, msg);
+}
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const CommandCenter& center
+) {
+    out << "Command Center\n"
+        << "Energy: " << center.energy() << "\n"
+        << "Oxygen: " << center.oxygen() << "\n"
+        << "Safety: " << center.safetyLevel() << "\n"
+        << center.modules();
+
+    return out;
+}
