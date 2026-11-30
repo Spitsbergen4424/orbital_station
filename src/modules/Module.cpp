@@ -6,6 +6,7 @@
 #include <utility>
 #include <chrono>
 #include <chrono>
+#include <ostream>
 
 #include "station/Station.h"
 
@@ -161,4 +162,22 @@ void Module::print() const {
               << "; энергопотребление " << energyConsumption_.getValue() << " кВт"
               << "; вместимость " << capacity_.getValue()
               << "; эффективность " << efficiency_ << "%\n";
+}
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const Module& module
+) {
+    out << "[ID " << module.getId() << "] "
+        << module.getName()
+        << " | Type: " << module.getType()
+        << " | State: " << module.getStateName()
+        << " | Durability: "
+        << module.getDurability().getValue()
+        << "/"
+        << module.getDurability().getMaxValue()
+        << " | Efficiency: "
+        << module.getEfficiency() << "%";
+
+    return out;
 }

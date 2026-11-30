@@ -1,4 +1,5 @@
 #include "mediator/StationMediator.h"
+#include "logging/LoggingProxy.h"
 
 #include <iostream>
 
@@ -65,6 +66,14 @@ void StationMediator::moveModule(int from, int to) {
     }
 
     std::cout << "Модуль перемещён.\n";
+
+    LoggingProxy::globalLog(
+    "MEDIATOR",
+    "Модуль перемещён с позиции " +
+    std::to_string(from) +
+    " на позицию " +
+    std::to_string(to)
+);
 }
 
 void StationMediator::repairModule(int index) {
@@ -132,6 +141,13 @@ bool StationMediator::requestEnergy(int index, double amount) {
 
     center_.consumeEnergy(amount);
 
+    LoggingProxy::globalLog(
+        "MEDIATOR",
+        "Запрос энергии для модуля #" +
+        std::to_string(module->getId()) +
+        ": " + std::to_string(amount)
+    );
+
     return true;
 }
 
@@ -175,6 +191,12 @@ void StationMediator::startResearch(int index) {
     std::cout << "Исследование завершено.\n";
     std::cout << "Эффективность: "
               << module->getEfficiency() << "%\n";
+    
+    LoggingProxy::globalLog(
+    "STATION",
+    "Исследование завершено в модуле " +
+    module->getName()
+);
 }
 
 void StationMediator::buildModule(
@@ -262,4 +284,21 @@ void StationMediator::damageModule(int index, int amount) {
     center_.flushPendingRemovals();
 
     std::cout << "Модуль получил повреждения.\n";
+}
+
+void StationMediator::setLogger(
+    std::shared_ptr<LoggingProxy> logger
+) {
+    logger_ = std::move(logger);
+}
+
+void StationMediator::log(
+    const std::string& source,
+    const std::string& message
+) const {
+    if (logger_) {
+        logger_->log(
+            LogEvent("INFO", source, message)
+        );
+    }
 }

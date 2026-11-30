@@ -127,4 +127,20 @@ private:
     StationFacade& facade_;
 };
 
+class SetLoggerHandler : public Handler {
+public:
+    SetLoggerHandler();
+
+protected:
+    bool execute(std::istringstream& args) override;
+};
+
+class SetFormatHandler : public Handler {
+public:
+    SetFormatHandler();
+
+protected:
+    bool execute(std::istringstream& args) override;
+};
+
 std::unique_ptr<Handler> createHandlerChain(StationFacade& facade);

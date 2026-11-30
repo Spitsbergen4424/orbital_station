@@ -4,6 +4,7 @@
 #include <string>
 
 #include "commands/Command.h"
+#include "logging/LoggingProxy.h"
 
 class Handler;
 
@@ -32,10 +33,11 @@ public:
 
     void stop();
 
-    private:
+private:
     std::shared_ptr<StationMediator> mediator_;
     std::unique_ptr<Handler> handler_;
-
+    std::shared_ptr<LoggingProxy> logger_;
+    
     bool running_ = true;
 
     void createHandlers();

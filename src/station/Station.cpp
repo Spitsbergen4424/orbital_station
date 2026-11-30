@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
+#include <ostream>
 
 Station::Station(std::size_t maxModules) : modules_(), maxModules_(maxModules) {
     if (maxModules_ == 0) {
@@ -163,4 +164,19 @@ ConstStationIterator Station::end() const {
 
 ConstStationIterator Station::getIterator() const {
     return begin();
+}
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const Station& station
+) {
+    out << "Station modules: " << station.size() << "\n";
+
+    int index = 0;
+
+    for (const Module& module : station) {
+        out << index++ << ": " << module << "\n";
+    }
+
+    return out;
 }

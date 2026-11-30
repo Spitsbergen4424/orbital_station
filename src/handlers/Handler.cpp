@@ -1,4 +1,5 @@
 #include "handlers/Handler.h"
+#include "logging/LoggingProxy.h"
 
 #include "facade/StationFacade.h"
 
@@ -170,6 +171,8 @@ bool HelpHandler::execute(std::istringstream&) {
         << "  build <тип> <имя>\n"
         << "  status [индекс]\n"
         << "  help\n"
+        << "  set_logger <console|file|null> [filename]\n"
+        << "  set_format <text|json|csv>\n"
         << "  exit\n\n";
     return true;
 }
@@ -179,6 +182,65 @@ ExitHandler::ExitHandler(StationFacade& facade)
 
 bool ExitHandler::execute(std::istringstream&) {
     facade_.stop();
+    return true;
+}
+
+SetLoggerHandler::SetLoggerHandler()
+    : Handler("set_logger") {}
+
+bool SetLoggerHandler::execute(std::istringstream& args) {
+    std::string type;
+    std::string filename;
+
+    args >> type;
+
+    if (type == "file") {
+        args >> filename;
+    }
+
+    try {
+        auto logger = LoggingProxy::getGlobal();
+
+        if (!logger) {
+            std::cout << "Логгер не инициализирован.\n";
+            return true;
+        }
+
+        logger->setLoggerFromString(type, filename);
+
+        std::cout << "Логгер изменён: " << type << "\n";
+    }
+    catch (const std::exception& e) {
+        std::cout << "Ошибка: " << e.what() << "\n";
+    }
+
+    return true;
+}
+
+
+SetFormatHandler::SetFormatHandler()
+    : Handler("set_format") {}
+
+bool SetFormatHandler::execute(std::istringstream& args) {
+    std::string type;
+    args >> type;
+
+    try {
+        auto logger = LoggingProxy::getGlobal();
+
+        if (!logger) {
+            std::cout << "Логгер не инициализирован.\n";
+            return true;
+        }
+
+        logger->setFormatterFromString(type);
+
+        std::cout << "Формат изменён: " << type << "\n";
+    }
+    catch (const std::exception& e) {
+        std::cout << "Ошибка: " << e.what() << "\n";
+    }
+
     return true;
 }
 
@@ -195,6 +257,8 @@ std::unique_ptr<Handler> createHandlerChain(StationFacade& facade) {
         ->setNext(std::make_unique<BuildHandler>(facade))
         ->setNext(std::make_unique<StatusHandler>(facade))
         ->setNext(std::make_unique<HelpHandler>(facade))
+        ->setNext(std::make_unique<SetLoggerHandler>())
+        ->setNext(std::make_unique<SetFormatHandler>())
         ->setNext(std::make_unique<ExitHandler>(facade));
 
     return head;
