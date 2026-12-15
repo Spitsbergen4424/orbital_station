@@ -1,16 +1,15 @@
 #pragma once
 
-// Вместимость модуля: для жилых — число людей,
-// для исследовательских — число образцов, для энергетических — ёмкость накопителя
+// вместимость: люди / образцы / ёмкость аккумулятора, зависит от модуля
 class Capacity {
 public:
-    Capacity();            // вместимость 0
-    Capacity(int value);   // начальная вместимость value
+    Capacity();
+    Capacity(int value);
 
     int getValue() const;
 
-    void setValue(int newValue);  // значение не меньше 0
+    void setValue(int newValue);  // меньше 0 нельзя
 
 private:
-    int value_;  // текущая вместимость
+    int value_;
 };

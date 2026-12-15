@@ -1,6 +1,6 @@
 #pragma once
 
-// Энергопотребление модуля, кВт
+// энергопотребление, кВт
 class EnergyConsumption {
 public:
     EnergyConsumption();
@@ -13,5 +13,5 @@ public:
     void decrease(int amount);
 
 private:
-    int value_;  // текущее потребление
+    int value_;
 };

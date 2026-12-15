@@ -4,14 +4,18 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+#include <iosfwd>
+
 #include "observer/IObserver.h"
 #include "station/Station.h"
 #include "environment/Environment.h"
 #include "metadata/ModuleTypeRegistry.h"
 #include "objects/ResourcePackage.h"
 #include "factories/ModuleFactory.h"
+#include "objects/ActiveEvent.h"
 
 class LoggingProxy;
+class StationMemento;
 enum class ModuleCategory { Residential, Energy, Research };
 class CommandCenter : public IObserver {
 public:
@@ -52,8 +56,20 @@ public:
     void setSafetyLevel(int value) noexcept;
     void printStatistics() const;
     void setLogger(std::shared_ptr<LoggingProxy> logger);
-    void log(const std::string& source, const std::string& message) const;
 
+    StationMemento createMemento() const;
+    void restore(const StationMemento& memento);
+    void replacePersistentState(Station&& station, double energy, double oxygen,
+                                int safety, int radiation,
+                                std::vector<ActiveEvent> events,
+                                std::shared_ptr<Environment> environment);
+    void addActiveEvent(const ActiveEvent& event);
+    const std::vector<ActiveEvent>& activeEvents() const noexcept { return activeEvents_; }
+    void log(const std::string& source, const std::string& message) const;
+    
+    friend std::ostream& operator<<(
+    std::ostream& out,
+    const Module& module);
 private:
     void bindObservers();
     void unbindObservers() noexcept;
@@ -67,4 +83,5 @@ private:
     ModuleTypeRegistry typeRegistry_;
     std::unordered_set<int> pendingRemoval_;
     std::shared_ptr<LoggingProxy> logger_;
+    std::vector<ActiveEvent> activeEvents_;
 };

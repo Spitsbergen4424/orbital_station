@@ -18,7 +18,7 @@ void resetTemporaryResearchRestriction(Module& module) {
 }
 
 void applyByModuleFamily(Module& module, StrategyMode mode) {
-    // Проверка реактора обязательно раньше EnergyModule: это наследник EnergyModule.
+    // реактор раньше EnergyModule, иначе не сработает
     if (dynamic_cast<ReactorModule*>(&module) != nullptr) {
         ReactorModuleStrategy(mode).apply(module);
     } else if (dynamic_cast<ResearchModule*>(&module) != nullptr) {
@@ -28,7 +28,7 @@ void applyByModuleFamily(Module& module, StrategyMode mode) {
     } else if (dynamic_cast<EnergyModule*>(&module) != nullptr) {
         EnergyModuleStrategy(mode).apply(module);
     } else {
-        // Для неизвестного в текущей иерархии типа сохраняем безопасное поведение.
+        // всё остальное - ничего не делаем
         module.damage(mode == StrategyMode::DeepSpace ? 2 : 8);
         LoggingProxy::globalLog("ENV", "Для неизвестного семейства применён общий урон");
     }

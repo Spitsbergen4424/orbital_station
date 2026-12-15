@@ -15,7 +15,7 @@ void logStrategy(const Module& module, const char* description) {
 
 EnergyModuleStrategy::EnergyModuleStrategy(StrategyMode mode) : mode_(mode) {}
 void EnergyModuleStrategy::apply(Module& module) const {
-    // ReactorModule наследуется от EnergyModule и имеет собственную стратегию.
+    // у реактора своя стратегия
     if (dynamic_cast<EnergyModule*>(&module) == nullptr ||
         dynamic_cast<ReactorModule*>(&module) != nullptr) return;
 

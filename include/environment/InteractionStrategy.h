@@ -2,13 +2,13 @@
 
 #include "modules/Module.h"
 
-// Режим воздействия, в котором работает конкретная стратегия.
+// режим воздействия
 enum class StrategyMode {
     DeepSpace,
     AsteroidField
 };
 
-// Strategy: алгоритм воздействия выбирается по семейству модуля.
+// Strategy, выбирается по типу модуля
 class InteractionStrategy {
 public:
     virtual ~InteractionStrategy() = default;

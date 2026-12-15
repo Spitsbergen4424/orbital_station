@@ -1,9 +1,8 @@
+# UML
 
-# UML — архитектура управления космической станцией
+Диаграммы для управления станцией: классы и как проходит одна команда. Рисовал в mermaid, на гитхабе рендерится нормально.
 
-В этом документе представлены UML-диаграмма классов и схема взаимодействия паттернов проектирования, добавленных для управления космической станцией.
-
-## 1. Диаграмма классов
+## 1. Классы
 
 ```mermaid
 classDiagram
@@ -180,16 +179,14 @@ StationFacade ..> LoggingProxy : журналирование
 CommandCenter ..> LoggingProxy : журналирование
 ```
 
-## 2. Последовательность взаимодействия паттернов
+## 2. Что происходит при `activate 0`
 
-Ниже показано, как проходит пользовательская команда `activate 0`.
+Тут все четыре паттерна по очереди:
 
-В этом процессе участвуют все четыре реализованных паттерна:
-
-1. **Цепочка обязанностей** определяет тип введённой команды.
-2. **Фасад** предоставляет единую точку входа и организует выполнение операции.
-3. **Команда** представляет действие пользователя отдельным объектом.
-4. **Посредник** передаёт запрос в командный центр и управляет нужным модулем.
+1. Chain of Responsibility - понимает, что за команда
+2. Facade - точка входа, создаёт команду
+3. Command - сама операция в виде объекта
+4. Mediator - лезет в командный центр и включает модуль
 
 ```
 Diagram
@@ -228,7 +225,7 @@ Diagram
     Main-->>User: Модуль активирован
 ```
 
-## 3. Общая цепочка взаимодействия
+## 3. Общая схема
 
 ```mermaid
 flowchart TD
@@ -282,3 +279,28 @@ flowchart TD
 Каждая команда проходит через обработчик пользовательского ввода, фасад и объект команды. Далее команда передаёт запрос посреднику, который взаимодействует с командным центром и нужными модулями.
 
 Таким образом, четыре паттерна образуют единую цепочку, в которой каждый компонент отвечает за свою задачу.
+
+## Подсистема сохранения состояния (Memento)
+
+```mermaid
+classDiagram
+    CommandCenter --> StationMemento : createMemento / restore
+    StationMemento --> ModuleData
+    StationMemento --> ResourcesData
+    StationMemento --> StationStateData
+    StationMemento --> ActiveEventData
+    StationMemento --> EnvironmentData
+    StationSaver --> StationMemento : serialize
+    StationLoader --> StationMemento : deserialize
+    StationLoader --> FileValidator : validate
+    SaveStationCommand --> StationSaver
+    LoadStationCommand --> StationLoader
+    StationFacade --> SaveStationCommand
+    StationFacade --> LoadStationCommand
+    SaveHandler --> StationFacade
+    LoadHandler --> StationFacade
+    TriggerEventHandler --> StationFacade
+    CommandCenter o-- ActiveEvent
+    CommandCenter o-- Station
+    Station o-- Module
+```

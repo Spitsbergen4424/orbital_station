@@ -1,4 +1,5 @@
 #include "mediator/StationMediator.h"
+#include "logging/LoggingProxy.h"
 
 #include <iostream>
 
@@ -30,30 +31,19 @@ Module* StationMediator::getModule(int index) {
 }
 
 void StationMediator::activateModule(int index) {
-    Module* module = getModule(index);
+    Module* m = getModule(index);
+    if (!m) { std::cout << "Модуль не найден.\n"; return; }
 
-    if (!module) {
-        std::cout << "Модуль не найден.\n";
-        return;
-    }
-
-    if (module->activate()) {
-        std::cout << "Модуль " << module->getName()
-                  << " активирован.\n";
-    } else {
+    if (m->activate())
+        std::cout << "Модуль " << m->getName() << " активирован.\n";
+    else
         std::cout << "Не удалось активировать модуль.\n";
-    }
 }
 
 void StationMediator::deactivateModule(int index) {
-    Module* module = getModule(index);
-
-    if (!module) {
-        std::cout << "Модуль не найден.\n";
-        return;
-    }
-
-    module->deactivate();
+    Module* m = getModule(index);
+    if (!m) { std::cout << "Модуль не найден.\n"; return; }
+    m->deactivate();
     std::cout << "Модуль выключен.\n";
 }
 
@@ -65,6 +55,8 @@ void StationMediator::moveModule(int from, int to) {
     }
 
     std::cout << "Модуль перемещён.\n";
+
+    LoggingProxy::globalLog("MEDIATOR", "Модуль перемещён с позиции " + std::to_string(from) + " на позицию " + std::to_string(to));
 }
 
 void StationMediator::repairModule(int index) {
@@ -79,7 +71,7 @@ void StationMediator::repairModule(int index) {
         module->getDurability().getMaxValue() -
         module->getDurability().getValue();
 
-    double cost = missing;
+    double cost = missing;  // 1 прочность = 1 энергия
 
     if (missing == 0) {
         std::cout << "Модуль не нуждается в ремонте.\n";
@@ -111,6 +103,7 @@ void StationMediator::distributeEnergy(int index, int percent) {
 
     double amount = center_.energy() * percent / 100.0;
 
+    // TODO: сейчас это значение нигде не читается, только хранится
     energyDistribution_[index] = amount;
 
     std::cout << "Модулю " << module->getName()
@@ -130,7 +123,15 @@ bool StationMediator::requestEnergy(int index, double amount) {
         return false;
     }
 
+    // std::cout << "DEBUG requestEnergy " << amount << "\n";
     center_.consumeEnergy(amount);
+
+    LoggingProxy::globalLog(
+        "MEDIATOR",
+        "Запрос энергии для модуля #" +
+        std::to_string(module->getId()) +
+        ": " + std::to_string(amount)
+    );
 
     return true;
 }
@@ -173,8 +174,9 @@ void StationMediator::startResearch(int index) {
     }
 
     std::cout << "Исследование завершено.\n";
-    std::cout << "Эффективность: "
-              << module->getEfficiency() << "%\n";
+    std::cout << "Эффективность: " << module->getEfficiency() << "%\n";
+
+    LoggingProxy::globalLog("STATION", "Исследование завершено в модуле " + module->getName());
 }
 
 void StationMediator::buildModule(
@@ -210,6 +212,7 @@ void StationMediator::buildModule(
         return;
     }
 
+    // цена 20 захардкожена, хз куда её вынести
     if (center_.createModule(*factory, category, name, 20)) {
         energyDistribution_.resize(center_.moduleCount(), 0);
         std::cout << "Модуль успешно построен.\n";
@@ -240,6 +243,7 @@ void StationMediator::getStatus(int index) const {
         return;
     }
 
+    // копипаста из getModule, потом переделать
     auto it = center_.modules().begin();
 
     for (int i = 0; i < index; ++i) {
@@ -258,8 +262,24 @@ void StationMediator::damageModule(int index, int amount) {
     }
 
     module->damage(amount);
-
     center_.flushPendingRemovals();
 
     std::cout << "Модуль получил повреждения.\n";
+}
+
+void StationMediator::setLogger(
+    std::shared_ptr<LoggingProxy> logger
+) {
+    logger_ = std::move(logger);
+}
+
+void StationMediator::log(
+    const std::string& source,
+    const std::string& message
+) const {
+    if (logger_) {
+        logger_->log(
+            LogEvent("INFO", source, message)
+        );
+    }
 }

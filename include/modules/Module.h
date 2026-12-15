@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <iosfwd>
 
 #include "attributes/Capacity.h"
 #include "attributes/Durability.h"
@@ -15,10 +16,10 @@
 class Station; 
 
 enum class ModuleState {
-    Off,        // выключен
-    On,         // включён
-    Repair,     // ремонт
-    Emergency   // авария
+    Off,
+    On,
+    Repair,
+    Emergency
 };
 
 class Module : public IObservable {
@@ -37,6 +38,9 @@ public:
     int getId() const;
     const std::string& getName() const;
     int getEfficiency() const;
+    int getBaseEnergyConsumption() const noexcept { return baseEnergyConsumption_; }
+    void restorePersistentState(int id, int health, int currentEnergy, int baseEnergy,
+                                int capacity, int efficiency, ModuleState state);
     ModuleState getState() const;
     std::string getStateName() const;
     const Durability& getDurability() const;
@@ -46,7 +50,7 @@ public:
     void setName(const std::string& name);
     void setEfficiency(int efficiency);
 
-    // Окружение меняет текущее потребление относительно исходного значения.
+    // окружение меняет потребление от базового значения
     void applyEnergyConsumptionModifier(double modifier);
     void resetEnergyConsumption() noexcept;
     void setTypeInfo(std::shared_ptr<const ModuleTypeInfo> info) noexcept;
@@ -61,7 +65,10 @@ public:
     void moveToIndex(Station& station, std::size_t newIndex);
 
     void print() const;
-
+    
+    friend std::ostream& operator<<(
+    std::ostream& out,
+    const Module& module);
 private:
     static int nextId_;
 

@@ -1,12 +1,12 @@
 #include "station/StationIterator.h"
 
-// ---------- StationIterator ----------
+// StationIterator
 
 StationIterator::StationIterator(ModuleContainer::iterator current, ModuleContainer::iterator end)
     : current_(current), end_(end) {}
 
 Module& StationIterator::operator*() const {
-    return **current_;  // отдаём сам модуль, а не unique_ptr
+    return **current_;
 }
 
 StationIterator& StationIterator::operator++() {
@@ -30,14 +30,14 @@ ModuleContainer::iterator StationIterator::base() const {
     return current_;
 }
 
-// ---------- ConstStationIterator ----------
+// то же самое, но const
 
 ConstStationIterator::ConstStationIterator(ModuleContainer::const_iterator current,
                                            ModuleContainer::const_iterator end)
     : current_(current), end_(end) {}
 
 const Module& ConstStationIterator::operator*() const {
-    return **current_;  // отдаём сам модуль, а не unique_ptr
+    return **current_;
 }
 
 ConstStationIterator& ConstStationIterator::operator++() {

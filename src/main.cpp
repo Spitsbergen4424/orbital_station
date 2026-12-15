@@ -19,60 +19,49 @@
 #include "facade/StationFacade.h"
 
 int main() {
-
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 #endif
 
-    // 1. Создаём логгер.
+    // логгер
     auto logger = std::make_shared<LoggingProxy>(
         std::make_shared<ConsoleLogger>()
     );
 
     LoggingProxy::setGlobal(logger);
 
-    // 2. Создаём командный центр.
+    // центр (энергия, кислород, безопасность, макс модулей)
     CommandCenter center(1200, 600, 90, 10);
 
     center.setLogger(logger);
 
-    // 3. Создаём фабрики.
-    auto standardFactory =
-        std::make_shared<StandardModuleFactory>();
+    // фабрики
+    auto standardFactory = std::make_shared<StandardModuleFactory>();
+    auto advancedFactory = std::make_shared<AdvancedModuleFactory>();
 
-    auto advancedFactory =
-        std::make_shared<AdvancedModuleFactory>();
-
-    // 4. Создаём посредника.
+    // посредник
     auto mediator = std::make_shared<StationMediator>(
         center,
         standardFactory,
         advancedFactory
     );
 
-    // 5. Создаём фасад.
+    // фасад
     StationFacade facade(mediator);
 
     std::cout
         << "\nДобро пожаловать в систему управления станцией!\n"
         << "Введите help для просмотра команд.\n\n";
 
-    // 6. Главный цикл программы.
+    // основной цикл
+    // TODO: может вынести в отдельную функцию
     std::string input;
 
     while (facade.isRunning()) {
-
         std::cout << "> ";
-
-        if (!std::getline(std::cin, input)) {
-            break;
-        }
-
-        if (input.empty()) {
-            continue;
-        }
-
+        if (!std::getline(std::cin, input)) break;   // ctrl+d
+        if (input.empty()) continue;
         facade.processInput(input);
     }
 

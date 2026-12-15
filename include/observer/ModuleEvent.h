@@ -7,6 +7,6 @@ enum class ModuleEventType { Activated, Deactivated, Damaged, Destroyed, EnergyC
 struct ModuleEvent {
     ModuleEventType type;
     int moduleId;
-    int damage; // величина повреждения; для EnergyConsumed здесь хранится расход энергии
+    int damage; // урон (а для EnergyConsumed - расход энергии, да, костыль)
     std::chrono::system_clock::time_point timestamp;
 };

@@ -8,8 +8,7 @@
 
 using ModuleContainer = std::vector<std::unique_ptr<Module>>;
 
-// Итератор по модулям станции: при разыменовании отдаёт сам модуль (Module&),
-// а не unique_ptr, в котором модуль хранится
+// итератор по модулям, отдаёт Module& а не unique_ptr
 class StationIterator {
 public:
     using iterator_category = std::forward_iterator_tag;
@@ -21,23 +20,23 @@ public:
     StationIterator() = default;
     StationIterator(ModuleContainer::iterator current, ModuleContainer::iterator end);
 
-    Module& operator*() const;      // текущий модуль
-    StationIterator& operator++();  // перейти к следующему модулю
+    Module& operator*() const;
+    StationIterator& operator++();
 
-    Module* operator->() const { return current_->get(); }  // доступ к полям текущего модуля
+    Module* operator->() const { return current_->get(); }
     bool operator==(const StationIterator& other) const;
     bool operator!=(const StationIterator& other) const;
 
-    bool hasNext() const;  // false, когда модули закончились
+    bool hasNext() const;
 
-    ModuleContainer::iterator base() const;  // лежащий в основе итератор вектора
+    ModuleContainer::iterator base() const;
 
 private:
-    ModuleContainer::iterator current_;  // текущий модуль
-    ModuleContainer::iterator end_;      // позиция за последним модулем
+    ModuleContainer::iterator current_;
+    ModuleContainer::iterator end_;
 };
 
-// Константный итератор: для обхода станции, которую нельзя изменять
+// const-версия
 class ConstStationIterator {
 public:
     using iterator_category = std::forward_iterator_tag;
@@ -49,16 +48,16 @@ public:
     ConstStationIterator() = default;
     ConstStationIterator(ModuleContainer::const_iterator current, ModuleContainer::const_iterator end);
 
-    const Module& operator*() const;      // текущий модуль (только чтение)
-    ConstStationIterator& operator++();   // перейти к следующему модулю
+    const Module& operator*() const;
+    ConstStationIterator& operator++();
 
-    const Module* operator->() const { return current_->get(); }  // доступ к полям текущего модуля
+    const Module* operator->() const { return current_->get(); }
     bool operator==(const ConstStationIterator& other) const;
     bool operator!=(const ConstStationIterator& other) const;
 
-    bool hasNext() const;  // false, когда модули закончились
+    bool hasNext() const;
 
 private:
-    ModuleContainer::const_iterator current_;  // текущий модуль
-    ModuleContainer::const_iterator end_;      // позиция за последним модулем
+    ModuleContainer::const_iterator current_;
+    ModuleContainer::const_iterator end_;
 };

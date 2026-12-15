@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-// Flyweight: общие неизменяемые характеристики типа модуля разделяются экземплярами.
+// Flyweight - общие данные по типу модуля, чтобы не хранить в каждом
 struct ModuleTypeInfo {
     int maxHealth;
     int baseEnergyConsumption;

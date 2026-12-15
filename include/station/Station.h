@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <vector>
+#include <iosfwd>
 
 #include "modules/Module.h"
 #include "station/StationIterator.h"
@@ -9,8 +10,7 @@
 class Station {
 public:
     Station(std::size_t maxModules);
-
-    // Правило пяти
+    // rule of five
     Station(const Station& other);
     Station& operator=(const Station& other);
     Station(Station&& other) noexcept;
@@ -38,6 +38,10 @@ public:
     ConstStationIterator begin() const;
     ConstStationIterator end() const;
     ConstStationIterator getIterator() const;
+
+    friend std::ostream& operator<<(
+    std::ostream& out,
+    const Station& station);
 
 private:
     std::vector<std::unique_ptr<Module>> modules_;  

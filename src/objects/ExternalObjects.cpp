@@ -20,7 +20,7 @@ void SolarStorm::interact(CommandCenter& c,Module& m){
     c.log("OBJECT","Солнечная буря: радиация и сбой электроники");
     c.increaseRadiation(strength_);
     std::vector<std::unique_ptr<ExternalInteractionStrategy>> strategies;
-    // Подбирается стратегия по семейству модуля; реактор — до EnergyModule.
+    // реактор проверять раньше EnergyModule (он его наследник)
     if(dynamic_cast<ReactorModule*>(&m)) strategies.push_back(std::make_unique<SolarStormReactorStrategy>());
     else if(dynamic_cast<ResearchModule*>(&m)) strategies.push_back(std::make_unique<SolarStormResearchStrategy>());
     else if(dynamic_cast<ResidentialModule*>(&m)) strategies.push_back(std::make_unique<SolarStormCrewStrategy>());

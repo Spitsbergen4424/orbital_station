@@ -4,7 +4,7 @@
 #include "modules/PhysicsLab.h"
 #include "modules/ReactorModule.h"
 
-// Улучшенные модули: прочнее и эффективнее, но дороже в обслуживании
+// улучшенные, прочнее но жрут больше
 std::unique_ptr<Module> AdvancedModuleFactory::createResidentialModule(const std::string& name) const {
     return std::make_unique<MedicalCabin>(name, 120, 7, 8, 85);
 }

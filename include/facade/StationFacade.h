@@ -4,6 +4,7 @@
 #include <string>
 
 #include "commands/Command.h"
+#include "logging/LoggingProxy.h"
 
 class Handler;
 
@@ -25,6 +26,9 @@ public:
     void buildModule(const std::string& type,
                      const std::string& name);
     void getStatus(int index = -1);
+    void saveStation(const std::string& filename);
+    void loadStation(const std::string& filename);
+    void triggerEvent(const std::string& type);
 
     void processInput(const std::string& input);
 
@@ -32,10 +36,11 @@ public:
 
     void stop();
 
-    private:
+private:
     std::shared_ptr<StationMediator> mediator_;
     std::unique_ptr<Handler> handler_;
-
+    std::shared_ptr<LoggingProxy> logger_;
+    
     bool running_ = true;
 
     void createHandlers();

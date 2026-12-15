@@ -6,17 +6,18 @@
 #include <utility>
 #include <chrono>
 #include <chrono>
+#include <ostream>
 
 #include "station/Station.h"
 
-int Module::nextId_ = 1;  // нумерация модулей начинается с 1
+int Module::nextId_ = 1;  // id с единицы
 
 Module::Module(const std::string& name, int durability, int energyConsumption,
                int capacity, int efficiency)
     : id_(nextId_++),
       name_(name),
       efficiency_(0),
-      state_(ModuleState::Off),  // новый модуль всегда выключен
+      state_(ModuleState::Off),  // сначала выкл
       durability_(durability),
       energyConsumption_(energyConsumption),
       baseEnergyConsumption_(energyConsumption),
@@ -26,6 +27,18 @@ Module::Module(const std::string& name, int durability, int energyConsumption,
 
 int Module::getId() const {
     return id_;
+}
+
+void Module::restorePersistentState(int id, int health, int currentEnergy, int baseEnergy,
+                                    int capacity, int efficiency, ModuleState state) {
+    id_ = id;
+    durability_.setValue(health);
+    energyConsumption_.setValue(currentEnergy);
+    baseEnergyConsumption_ = baseEnergy;
+    capacity_.setValue(capacity);
+    setEfficiency(efficiency);
+    state_ = state;
+    if (nextId_ <= id_) nextId_ = id_ + 1;
 }
 
 const std::string& Module::getName() const {
@@ -93,12 +106,12 @@ void Module::multiplyCharacteristics(double modifier) {
 
 
 void Module::setEfficiency(int efficiency) {
-    // держим эффективность в диапазоне от MIN_EFFICIENCY до MAX_EFFICIENCY
+    // 0..100, дальше нельзя
     efficiency_ = std::clamp(efficiency, MIN_EFFICIENCY, MAX_EFFICIENCY);
 }
 
 bool Module::activate() {
-    // включить сломанный или аварийный модуль нельзя
+    // сломанный не включаем
     if (state_ == ModuleState::Emergency || durability_.getValue() <= 0) {
         return false;
     }
@@ -142,7 +155,7 @@ void Module::repair(int amount) {
     }
     durability_.repair(amount);
     if (state_ == ModuleState::Emergency) {
-        // из аварии модуль выходит в состояние "ремонт", а не сразу во "включён"
+        // после аварии сначала ремонт, не сразу on
         state_ = ModuleState::Repair;
     }
 }
@@ -161,4 +174,22 @@ void Module::print() const {
               << "; энергопотребление " << energyConsumption_.getValue() << " кВт"
               << "; вместимость " << capacity_.getValue()
               << "; эффективность " << efficiency_ << "%\n";
+}
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const Module& module
+) {
+    out << "[ID " << module.getId() << "] "
+        << module.getName()
+        << " | Type: " << module.getType()
+        << " | State: " << module.getStateName()
+        << " | Durability: "
+        << module.getDurability().getValue()
+        << "/"
+        << module.getDurability().getMaxValue()
+        << " | Efficiency: "
+        << module.getEfficiency() << "%";
+
+    return out;
 }

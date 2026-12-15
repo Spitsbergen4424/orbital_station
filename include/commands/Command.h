@@ -122,3 +122,21 @@ private:
     std::shared_ptr<StationMediator> mediator_;
     int index_;
 };
+
+class SaveStationCommand : public Command {
+public:
+    SaveStationCommand(CommandCenter& center, std::string filename);
+    void execute() override;
+private:
+    CommandCenter& center_;
+    std::string filename_;
+};
+
+class LoadStationCommand : public Command {
+public:
+    LoadStationCommand(CommandCenter& center, std::string filename);
+    void execute() override;
+private:
+    CommandCenter& center_;
+    std::string filename_;
+};

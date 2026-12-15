@@ -17,7 +17,7 @@ public:
 protected:
     explicit Handler(std::string keyword);
 
-    // Наследник реализует конкретное действие
+    // тут конкретная команда
     virtual bool execute(std::istringstream& args) = 0;
 
     const std::string& keyword() const noexcept { return keyword_; }
@@ -118,6 +118,25 @@ private:
     StationFacade& facade_; 
 };
 
+
+class SaveHandler final : public Handler {
+public: explicit SaveHandler(StationFacade& facade);
+protected: bool execute(std::istringstream& args) override;
+private: StationFacade& facade_;
+};
+
+class LoadHandler final : public Handler {
+public: explicit LoadHandler(StationFacade& facade);
+protected: bool execute(std::istringstream& args) override;
+private: StationFacade& facade_;
+};
+
+class TriggerEventHandler final : public Handler {
+public: explicit TriggerEventHandler(StationFacade& facade);
+protected: bool execute(std::istringstream& args) override;
+private: StationFacade& facade_;
+};
+
 class ExitHandler final : public Handler {
 public:
     explicit ExitHandler(StationFacade& facade);
@@ -125,6 +144,22 @@ protected:
     bool execute(std::istringstream& args) override;
 private:
     StationFacade& facade_;
+};
+
+class SetLoggerHandler : public Handler {
+public:
+    SetLoggerHandler();
+
+protected:
+    bool execute(std::istringstream& args) override;
+};
+
+class SetFormatHandler : public Handler {
+public:
+    SetFormatHandler();
+
+protected:
+    bool execute(std::istringstream& args) override;
 };
 
 std::unique_ptr<Handler> createHandlerChain(StationFacade& facade);

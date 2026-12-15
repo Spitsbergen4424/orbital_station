@@ -6,7 +6,7 @@
 class IObservable {
 public:
     IObservable() = default;
-    // Подписчики не копируются: копия модуля не должна уведомлять старый CommandCenter.
+    // подписчиков при копировании не берём, иначе копия будет слать события старому центру
     IObservable(const IObservable&) {}
     IObservable& operator=(const IObservable&) { observers_.clear(); return *this; }
     virtual ~IObservable() = default;
@@ -17,7 +17,7 @@ public:
         observers_.erase(std::remove(observers_.begin(), observers_.end(), observer), observers_.end());
     }
     virtual void notify(const ModuleEvent& event) {
-        // Копия списка защищает обход от изменения подписок во время callback.
+        // копия списка, вдруг кто-то отпишется прямо в callback
         const auto snapshot = observers_;
         for (IObserver* observer : snapshot)
             if (observer && std::find(observers_.begin(), observers_.end(), observer) != observers_.end()) observer->onModuleEvent(event);

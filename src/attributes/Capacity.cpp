@@ -8,7 +8,7 @@
     }
 
     void Capacity::setValue(int newValue) {
-        if (newValue > 0) {
+        if (newValue >= 0) {
             value_ = newValue;
         }
     }

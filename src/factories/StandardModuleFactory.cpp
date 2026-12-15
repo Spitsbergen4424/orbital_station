@@ -4,7 +4,7 @@
 #include "modules/CrewCabin.h"
 #include "modules/SolarModule.h"
 
-// Стандартные модули: дешевле и проще, но менее эффективны
+// обычные модули, подешевле
 std::unique_ptr<Module> StandardModuleFactory::createResidentialModule(const std::string& name) const {
     return std::make_unique<CrewCabin>(name, 100, 5, 6, 75);
 }

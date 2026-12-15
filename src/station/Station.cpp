@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
+#include <ostream>
 
 Station::Station(std::size_t maxModules) : modules_(), maxModules_(maxModules) {
     if (maxModules_ == 0) {
@@ -10,7 +11,7 @@ Station::Station(std::size_t maxModules) : modules_(), maxModules_(maxModules) {
     }
 }
 
-// Копирующий конструктор: глубокая копия — каждый модуль копируется через clone()
+// копия через clone()
 Station::Station(const Station& other) : modules_(), maxModules_(other.maxModules_) {
     modules_.reserve(other.modules_.size());
     for (const std::unique_ptr<Module>& module : other.modules_) {
@@ -18,11 +19,9 @@ Station::Station(const Station& other) : modules_(), maxModules_(other.maxModule
     }
 }
 
-// Копирующее присваивание: с проверкой на самоприсваивание
 Station& Station::operator=(const Station& other) {
     if (this != &other) {
-        // Сначала копируем в отдельный буфер: присваивание не сломает станцию,
-        // если clone() одного из модулей бросит исключение
+        // копируем в сторонний вектор, чтобы не сломать this если clone упадёт
         std::vector<std::unique_ptr<Module>> copy;
         copy.reserve(other.modules_.size());
         for (const std::unique_ptr<Module>& module : other.modules_) {
@@ -34,13 +33,12 @@ Station& Station::operator=(const Station& other) {
     return *this;
 }
 
-// Перемещающий конструктор: забирает вектор модулей у other, копирования нет
+// move
 Station::Station(Station&& other) noexcept
     : modules_(std::move(other.modules_)), maxModules_(other.maxModules_) {
-    other.modules_.clear();  // оставляем other в корректном пустом состоянии
+    other.modules_.clear();
 }
 
-// Присваивание перемещением: с проверкой на самоприсваивание
 Station& Station::operator=(Station&& other) noexcept {
     if (this != &other) {
         modules_ = std::move(other.modules_);
@@ -50,17 +48,17 @@ Station& Station::operator=(Station&& other) noexcept {
     return *this;
 }
 
-// Деструктор: vector сам удалит все unique_ptr и, значит, сами модули
+// vector всё сам почистит
 Station::~Station() = default;
 
 bool Station::addModule(std::unique_ptr<Module> module) {
     if (!module) {
-        return false;  // пустой указатель добавлять нельзя
+        return false;  // nullptr
     }
     if (modules_.size() >= maxModules_) {
-        return false;  // превышен лимит модулей
+        return false;  // места нет
     }
-    modules_.push_back(std::move(module));  // станция становится владельцем модуля
+    modules_.push_back(std::move(module));
     return true;
 }
 
@@ -71,12 +69,12 @@ bool Station::removeById(int id) {
             return true;
         }
     }
-    return false;  // модуля с таким id нет
+    return false;  // не нашли
 }
 
 bool Station::removeByIndex(std::size_t index) {
     if (index >= modules_.size()) {
-        return false;  // индекс за пределами вектора
+        return false;  // индекс кривой
     }
     modules_.erase(modules_.begin() + static_cast<std::ptrdiff_t>(index));
     return true;
@@ -88,7 +86,7 @@ Module* Station::findById(int id) {
             return module.get();
         }
     }
-    return nullptr;  // модуля с таким id нет
+    return nullptr;
 }
 
 int Station::indexOf(int id) const {
@@ -97,7 +95,7 @@ int Station::indexOf(int id) const {
             return static_cast<int>(i);
         }
     }
-    return -1;  // модуля с таким id нет
+    return -1;
 }
 
 bool Station::moveModule(std::size_t fromIndex, std::size_t toIndex) {
@@ -127,7 +125,7 @@ void Station::sortByEfficiency() {
             }
         }
         if (best != current) {
-            // меняем местами сами unique_ptr, а не модули
+            // swap указателей
             std::iter_swap(current.base(), best.base());
         }
     }
@@ -163,4 +161,19 @@ ConstStationIterator Station::end() const {
 
 ConstStationIterator Station::getIterator() const {
     return begin();
+}
+
+std::ostream& operator<<(
+    std::ostream& out,
+    const Station& station
+) {
+    out << "Station modules: " << station.size() << "\n";
+
+    int index = 0;
+
+    for (const Module& module : station) {
+        out << index++ << ": " << module << "\n";
+    }
+
+    return out;
 }
